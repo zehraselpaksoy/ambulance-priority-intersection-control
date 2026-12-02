@@ -10,8 +10,10 @@ KUZEY_GUNEY_SARI = 3
 
 SARI_SURESI = 3
 KIRMIZI_SURESI = 2
+TOPARLAMA_YESIL_SURESI = 25
 
 gecis_asamasi = "NORMAL"
+toparlama_baslangic_zamani = 0
 asamaya_giris_zamani = 0
 aktif_ambulans_id = None
 hedef_yesil_fazi = DOGU_BATI_YESIL
@@ -72,7 +74,6 @@ def faz_toparla_ve_normale_don(son_yesil_faz):
     traci.trafficlight.setProgram(KAVSAK_ID, "0")
     bekleyen_faz = KUZEY_GUNEY_YESIL if son_yesil_faz == DOGU_BATI_YESIL else DOGU_BATI_YESIL
     traci.trafficlight.setPhase(KAVSAK_ID, bekleyen_faz)
-    TOPARLAMA_YESIL_SURESI = 25
     traci.trafficlight.setPhaseDuration(KAVSAK_ID, TOPARLAMA_YESIL_SURESI)
     print(f"Faz toparlama aktif: Bekleyen yöne (Faz {bekleyen_faz}) {TOPARLAMA_YESIL_SURESI} sn telafi yeşili verildi.")
 
@@ -85,6 +86,7 @@ def ambulans_yesilini_koru(yesil_faz):
 def oncelik_sistemini_guncelle(aktif_bilgiler):
     global gecis_asamasi, asamaya_giris_zamani, aktif_ambulans_id
     global hedef_yesil_fazi, hedef_sari_fazi, tamamlanan_ambulanslar
+    global toparlama_baslangic_zamani
 
     zaman = traci.simulation.getTime()
 
@@ -154,9 +156,14 @@ def oncelik_sistemini_guncelle(aktif_bilgiler):
     elif gecis_asamasi == "DONUS_KIRMIZI":
         if zaman - asamaya_giris_zamani >= KIRMIZI_SURESI:
             faz_toparla_ve_normale_don(hedef_yesil_fazi)
+            toparlama_baslangic_zamani = zaman
             tamamlanan_ambulanslar.add(aktif_ambulans_id)
             aktif_ambulans_id = None
+            gecis_asamasi = "TOPARLAMA"
+            print("25 saniyelik faz toparlama başladı.\n")
+    elif gecis_asamasi == "TOPARLAMA":
+        if zaman - toparlama_baslangic_zamani >= TOPARLAMA_YESIL_SURESI:
             gecis_asamasi = "NORMAL"
-            print("Normal trafik döngüsüne dönüldü.\n")
+            print("Faz toparlama tamamlandı. Normal döngüye dönüldü.\n")
 
     return gecis_asamasi
